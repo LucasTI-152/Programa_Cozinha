@@ -34,39 +34,81 @@
         <div class="nome vazia" id="misturaHoje">Ainda não cadastrada pela cozinha</div>
       </div>
 
-      <div class="campo">
-        <label for="nome">Seu nome</label>
-        <input type="text" id="nome" placeholder="Digite seu nome completo" autocomplete="name" />
-      </div>
-
-      <div class="campo">
-        <label for="setor">Seu setor</label>
-        <select id="setor"></select>
-      </div>
-
-      <div class="campo">
-        <label>O que você vai querer hoje?</label>
-        <div class="opcoes">
-          <div class="opcao" id="opMistura" data-op="mistura">
-            <span class="check">✔️</span>
-            <span class="emoji">🍛</span>
-            <span class="nome">Mistura do dia</span>
-            <span class="info" id="infoMistura"></span>
-          </div>
-          <div class="opcao" id="opOvo" data-op="ovo">
-            <span class="check">✔️</span>
-            <span class="emoji">🍳</span>
-            <span class="nome">Ovo frito</span>
-            <span class="info">Opção alternativa</span>
-          </div>
+      <!-- ===== PASSO 1: escolher entrada ===== -->
+      <div id="passoInicio">
+        <p class="passo-titulo">Como você quer entrar?</p>
+        <div class="escolha-inicial">
+          <button class="big-btn novo" id="btnNovo">
+            <span class="ic">🆕</span>
+            <span class="t">Novo funcionário</span>
+            <span class="d">Primeira vez — cadastrar meu nome</span>
+          </button>
+          <button class="big-btn existe" id="btnExiste">
+            <span class="ic">👤</span>
+            <span class="t">Funcionário existente</span>
+            <span class="d">Já me cadastrei antes</span>
+          </button>
         </div>
       </div>
 
-      <button class="btn btn-azul" id="enviar">✅ Confirmar meu pedido</button>
+      <!-- ===== PASSO 2A: novo funcionário ===== -->
+      <div id="passoNovo" style="display:none">
+        <button class="voltar-passo" data-voltar>&larr; Voltar</button>
+        <p class="passo-titulo">Cadastro rápido</p>
+        <div class="campo">
+          <label for="novoNome">Seu nome</label>
+          <input type="text" id="novoNome" placeholder="Nome completo" autocomplete="name" />
+        </div>
+        <div class="campo">
+          <label for="novoSetor">Seu setor</label>
+          <select id="novoSetor"></select>
+        </div>
+        <button class="btn btn-azul" id="btnCadastrar">Continuar &rarr;</button>
+      </div>
 
-      <div id="jaPediu" style="display:none;margin-top:16px;text-align:center;background:var(--verde-claro);border:1.5px solid #bbf7d0;border-radius:14px;padding:16px">
-        <div style="font-size:15px;font-weight:800;color:#166534" id="jaPediuTxt"></div>
-        <button class="btn-ghost btn" style="width:auto;margin-top:12px" id="cancelar">Cancelar meu pedido</button>
+      <!-- ===== PASSO 2B: funcionário existente ===== -->
+      <div id="passoExistente" style="display:none">
+        <button class="voltar-passo" data-voltar>&larr; Voltar</button>
+        <p class="passo-titulo">Selecione seu setor</p>
+        <div class="campo">
+          <select id="exSetor"></select>
+        </div>
+        <div id="listaFuncWrap" style="display:none">
+          <label>Selecione seu nome</label>
+          <ul class="lista-func" id="listaFunc"></ul>
+        </div>
+      </div>
+
+      <!-- ===== PASSO 3: escolher refeição ===== -->
+      <div id="passoRefeicao" style="display:none">
+        <button class="voltar-passo" data-voltar>&larr; Trocar funcionário</button>
+        <div class="selecionado" id="selecionado"></div>
+        <div id="jaNota" class="ja-nota" style="display:none"></div>
+        <div class="campo">
+          <label>O que você vai querer hoje?</label>
+          <div class="opcoes">
+            <div class="opcao" id="opMistura" data-op="mistura">
+              <span class="check">✔️</span>
+              <span class="emoji">🍛</span>
+              <span class="nome">Mistura do dia</span>
+              <span class="info" id="infoMistura"></span>
+            </div>
+            <div class="opcao" id="opOvo" data-op="ovo">
+              <span class="check">✔️</span>
+              <span class="emoji">🍳</span>
+              <span class="nome">Ovo frito</span>
+              <span class="info">Opção alternativa</span>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-azul" id="enviar">✅ Confirmar meu pedido</button>
+      </div>
+
+      <!-- ===== PASSO 4: sucesso ===== -->
+      <div id="passoSucesso" style="display:none" class="sucesso-box">
+        <div class="sucesso-ic">✅</div>
+        <div class="sucesso-txt" id="sucessoTxt"></div>
+        <button class="btn btn-azul" id="btnNovoPedido">Fazer novo pedido</button>
       </div>
     </div>
   </main>
@@ -83,6 +125,7 @@
     var NOMES_DIA = ["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
     var MES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
     var HOJE = DB.toISO(new Date());
+    var funcSel = null; // { nome, setor }
 
     document.getElementById("empresaRod").textContent = cfg.EMPRESA || "";
 
@@ -94,20 +137,111 @@
     document.getElementById("dataHoje").textContent =
       NOMES_DIA[hoje.getDay()] + ", " + hoje.getDate() + " de " + MES[hoje.getMonth()];
 
-    // setores
-    var sel = document.getElementById("setor");
-    (cfg.SETORES || []).forEach(function (s) {
-      var o = document.createElement("option"); o.value = s; o.textContent = s; sel.appendChild(o);
-    });
-    var oOutro = document.createElement("option"); oOutro.value = "Outro"; oOutro.textContent = "Outro..."; sel.appendChild(oOutro);
+    // preenche os selects de setor
+    function preencherSetores(sel) {
+      var vazio = document.createElement("option");
+      vazio.value = ""; vazio.textContent = "Escolha o setor...";
+      sel.appendChild(vazio);
+      (cfg.SETORES || []).forEach(function (s) {
+        var o = document.createElement("option"); o.value = s; o.textContent = s; sel.appendChild(o);
+      });
+    }
+    var novoSetor = document.getElementById("novoSetor");
+    var exSetor = document.getElementById("exSetor");
+    preencherSetores(novoSetor);
+    preencherSetores(exSetor);
 
     function toast(msg, tipo) {
       var t = document.getElementById("toast");
       t.textContent = msg; t.className = "toast show " + (tipo || "");
       setTimeout(function () { t.className = "toast"; }, 2600);
     }
+    function escapar(s) {
+      return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+      });
+    }
+    function inicial(nome) { return (String(nome).trim().charAt(0) || "?").toUpperCase(); }
 
-    // escolha da opção
+    /* ---------- navegação entre passos ---------- */
+    var PASSOS = ["passoInicio", "passoNovo", "passoExistente", "passoRefeicao", "passoSucesso"];
+    function mostrarPasso(id) {
+      PASSOS.forEach(function (p) { document.getElementById(p).style.display = (p === id ? "" : "none"); });
+    }
+    function voltarInicio() {
+      funcSel = null;
+      document.getElementById("novoNome").value = "";
+      novoSetor.value = ""; exSetor.value = "";
+      document.getElementById("listaFuncWrap").style.display = "none";
+      marcar(null);
+      mostrarPasso("passoInicio");
+    }
+    document.querySelectorAll("[data-voltar]").forEach(function (b) {
+      b.addEventListener("click", voltarInicio);
+    });
+
+    document.getElementById("btnNovo").addEventListener("click", function () { mostrarPasso("passoNovo"); });
+    document.getElementById("btnExiste").addEventListener("click", function () { mostrarPasso("passoExistente"); });
+
+    /* ---------- mistura de hoje ---------- */
+    async function carregarMistura() {
+      var lista = await DB.getCardapio();
+      var hojeCard = lista.filter(function (c) { return c.data === HOJE; })[0];
+      var el = document.getElementById("misturaHoje");
+      var info = document.getElementById("infoMistura");
+      if (hojeCard && hojeCard.mistura) {
+        el.textContent = hojeCard.mistura; el.className = "nome";
+        if (info) info.textContent = hojeCard.mistura;
+      } else {
+        el.textContent = "Ainda não cadastrada pela cozinha"; el.className = "nome vazia";
+        if (info) info.textContent = "Prato principal do dia";
+      }
+    }
+
+    /* ---------- passo NOVO ---------- */
+    document.getElementById("btnCadastrar").addEventListener("click", async function () {
+      var nome = document.getElementById("novoNome").value.trim();
+      var setor = novoSetor.value;
+      if (!nome) { toast("Digite seu nome.", "erro"); return; }
+      if (!setor) { toast("Selecione seu setor.", "erro"); return; }
+      var btn = this; btn.disabled = true;
+      try {
+        var rec = await DB.addFuncionario(nome, setor);
+        funcSel = { nome: rec.nome || nome, setor: rec.setor || setor };
+        await irParaRefeicao();
+      } catch (e) { toast("Erro ao cadastrar. Tente de novo.", "erro"); }
+      btn.disabled = false;
+    });
+
+    /* ---------- passo EXISTENTE ---------- */
+    exSetor.addEventListener("change", carregarListaFunc);
+
+    async function carregarListaFunc() {
+      var setor = exSetor.value;
+      var wrap = document.getElementById("listaFuncWrap");
+      var ul = document.getElementById("listaFunc");
+      if (!setor) { wrap.style.display = "none"; return; }
+      ul.innerHTML = '<div class="func-vazio">Carregando...</div>';
+      wrap.style.display = "block";
+      var funcs = await DB.getFuncionarios(setor);
+      ul.innerHTML = "";
+      if (!funcs.length) {
+        ul.innerHTML = '<div class="func-vazio">Nenhum funcionário cadastrado neste setor ainda.<br>Use a opção “Novo funcionário”.</div>';
+        return;
+      }
+      funcs.forEach(function (f) {
+        var li = document.createElement("li");
+        li.className = "func-item";
+        li.innerHTML = '<span class="av">' + escapar(inicial(f.nome)) + '</span>' + escapar(f.nome);
+        li.addEventListener("click", function () {
+          funcSel = { nome: f.nome, setor: f.setor };
+          irParaRefeicao();
+        });
+        ul.appendChild(li);
+      });
+    }
+
+    /* ---------- passo REFEIÇÃO ---------- */
     var opcaoSel = null;
     var opMist = document.getElementById("opMistura");
     var opOvo = document.getElementById("opOvo");
@@ -119,69 +253,56 @@
     opMist.addEventListener("click", function () { marcar("mistura"); });
     opOvo.addEventListener("click", function () { marcar("ovo"); });
 
-    // mistura de hoje
-    async function carregarMistura() {
-      var lista = await DB.getCardapio();
-      var hojeCard = lista.filter(function (c) { return c.data === HOJE; })[0];
-      var el = document.getElementById("misturaHoje");
-      var info = document.getElementById("infoMistura");
-      if (hojeCard && hojeCard.mistura) {
-        el.textContent = hojeCard.mistura; el.className = "nome";
-        info.textContent = hojeCard.mistura;
-      } else {
-        el.textContent = "Ainda não cadastrada pela cozinha"; el.className = "nome vazia";
-        info.textContent = "Prato principal do dia";
-      }
-    }
+    async function irParaRefeicao() {
+      if (!funcSel) return;
+      document.getElementById("selecionado").innerHTML =
+        '<span class="av">' + escapar(inicial(funcSel.nome)) + '</span>' +
+        '<div><b>' + escapar(funcSel.nome) + '</b><span>' + escapar(funcSel.setor) + '</span></div>';
+      marcar(null);
 
-    // pedido já feito (guardado localmente para permitir editar/cancelar)
-    var CHAVE_MEU = "meu_pedido_" + HOJE;
-    function meuPedidoId() { return localStorage.getItem(CHAVE_MEU); }
-
-    async function verificarMeuPedido() {
-      var id = meuPedidoId();
-      if (!id) { document.getElementById("jaPediu").style.display = "none"; return; }
+      // se já pediu hoje, pré-seleciona e avisa
       var pedidos = await DB.getPedidos(HOJE);
-      var meu = pedidos.filter(function (p) { return String(p.id) === String(id); })[0];
-      if (!meu) { localStorage.removeItem(CHAVE_MEU); document.getElementById("jaPediu").style.display = "none"; return; }
-      document.getElementById("nome").value = meu.nome;
-      sel.value = meu.setor || (cfg.SETORES || [])[0] || "Outro";
-      marcar(meu.opcao);
-      document.getElementById("jaPediuTxt").innerHTML =
-        "✅ Pedido registrado: <b>" + (meu.opcao === "ovo" ? "Ovo frito" : "Mistura") + "</b>";
-      document.getElementById("jaPediu").style.display = "block";
+      var meu = pedidos.filter(function (p) {
+        return String(p.nome).toLowerCase() === funcSel.nome.toLowerCase() && p.setor === funcSel.setor;
+      })[0];
+      var nota = document.getElementById("jaNota");
+      if (meu) {
+        marcar(meu.opcao);
+        nota.style.display = "block";
+        nota.innerHTML = "Você já escolheu <b>" + (meu.opcao === "ovo" ? "Ovo frito" : "Mistura") + "</b> hoje. Pode alterar abaixo se quiser.";
+      } else {
+        nota.style.display = "none";
+      }
+      mostrarPasso("passoRefeicao");
     }
 
     document.getElementById("enviar").addEventListener("click", async function () {
-      var nome = document.getElementById("nome").value.trim();
-      var setor = sel.value;
-      if (!nome) { toast("Digite seu nome.", "erro"); return; }
+      if (!funcSel) { voltarInicio(); return; }
       if (!opcaoSel) { toast("Escolha mistura ou ovo frito.", "erro"); return; }
+      var btn = this; btn.disabled = true;
       try {
-        var id = await DB.savePedido({ nome: nome, setor: setor, opcao: opcaoSel, data: HOJE });
-        if (id) localStorage.setItem(CHAVE_MEU, id);
-        toast("Pedido confirmado! Bom almoço 😋", "ok");
-        verificarMeuPedido();
+        await DB.savePedido({ nome: funcSel.nome, setor: funcSel.setor, opcao: opcaoSel, data: HOJE });
+        document.getElementById("sucessoTxt").innerHTML =
+          escapar(funcSel.nome) + ", pedido confirmado!" +
+          "<small>" + (opcaoSel === "ovo" ? "🍳 Ovo frito" : "🍛 Mistura do dia") + " · Bom almoço 😋</small>";
+        mostrarPasso("passoSucesso");
       } catch (e) { toast("Erro ao enviar. Tente de novo.", "erro"); }
+      btn.disabled = false;
     });
 
-    document.getElementById("cancelar").addEventListener("click", async function () {
-      var id = meuPedidoId();
-      if (!id) return;
-      if (!confirm("Deseja cancelar seu pedido de hoje?")) return;
-      try {
-        await DB.removePedido(id);
-        localStorage.removeItem(CHAVE_MEU);
-        marcar(null); opMist.className = "opcao"; opOvo.className = "opcao";
-        toast("Pedido cancelado.", "ok");
-        verificarMeuPedido();
-      } catch (e) { toast("Erro ao cancelar.", "erro"); }
-    });
+    document.getElementById("btnNovoPedido").addEventListener("click", voltarInicio);
 
-    DB.onChange(function () { carregarMistura(); verificarMeuPedido(); });
+    /* ---------- tempo real ---------- */
+    DB.onChange(function () {
+      carregarMistura();
+      // se estiver na lista de um setor, atualiza (caso outro aparelho cadastre alguém)
+      if (document.getElementById("passoExistente").style.display !== "none" && exSetor.value) {
+        carregarListaFunc();
+      }
+    });
 
     carregarMistura();
-    verificarMeuPedido();
+    mostrarPasso("passoInicio");
   })();
   </script>
 </body>

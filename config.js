@@ -19,16 +19,24 @@ window.APP_CONFIG = {
   // Nome que aparece no topo das telas
   EMPRESA: "Bora Transportes",
 
-  // Setores da empresa (pode adicionar/remover à vontade)
+  // Setores da empresa (em ordem alfabética — pode adicionar/remover à vontade)
   SETORES: [
-    "Administrativo",
-    "Operacional",
-    "Motoristas",
-    "Manutenção",
-    "Logística",
-    "Almoxarifado",
-    "Recursos Humanos",
-    "Financeiro"
+    "Comercial",
+    "Compras",
+    "Controladoria",
+    "Desenvolvimento",
+    "Expedição",
+    "Faturamento",
+    "Financeiro",
+    "Fiscal/Contábil",
+    "Jurídico",
+    "Monitoramento",
+    "Qualidade",
+    "Recepção",
+    "Reversa",
+    "RH/DP",
+    "T.I",
+    "Tráfego"
   ],
 
   // Dias da semana em que há almoço (0=Dom, 1=Seg ... 6=Sáb)

@@ -3,10 +3,14 @@
 Sistema com **duas telas interligadas** que se atualizam sozinhas em tempo real:
 
 - **`cozinha.html`** — as cozinheiras cadastram as **misturas da semana** e acompanham os **pedidos ao vivo**.
-- **`funcionarios.html`** — os funcionários informam **nome, setor** e escolhem entre a **mistura do dia** ou **ovo frito**.
+- **`funcionarios.html`** — os funcionários entram por **"Novo funcionário"** (cadastram nome + setor na primeira vez) ou **"Funcionário existente"** (escolhem o setor → aparece a lista de nomes → selecionam o seu) e então escolhem a **mistura do dia** ou **ovo frito**.
 - **`index.html`** — página inicial com o menu das duas telas.
 
 O que uma tela faz, aparece **automaticamente** na outra.
+
+> ⚠️ **Se você já tinha subido uma versão anterior:** rode o `schema.sql` de novo no
+> Supabase (SQL Editor → cole tudo → RUN). Ele agora também cria a tabela de
+> **funcionários** e é seguro rodar quantas vezes quiser.
 
 ---
 

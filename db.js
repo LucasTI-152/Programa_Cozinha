@@ -47,6 +47,7 @@
   /* =========================== MODO LOCAL =========================== */
   const LS_CARD = "cozinha_cardapio";
   const LS_PED = "cozinha_pedidos";
+  const LS_FUNC = "cozinha_funcionarios";
   let bc = null;
 
   function lsGet(k) {
@@ -94,6 +95,49 @@
       if (i >= 0) arr[i] = registro; else arr.push(registro);
       lsSet(LS_CARD, arr);
       avisarLocal();
+    },
+
+    /* ---------- FUNCIONÁRIOS cadastrados ---------- */
+    async getFuncionarios(setor) {
+      if (online) {
+        let q = sb.from("funcionarios").select("*").order("nome", { ascending: true });
+        if (setor) q = q.eq("setor", setor);
+        const r = await q;
+        if (r.error) { console.error(r.error); return []; }
+        return r.data || [];
+      }
+      let arr = lsGet(LS_FUNC);
+      if (setor) arr = arr.filter(function (f) { return f.setor === setor; });
+      arr.sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), "pt-BR"); });
+      return arr;
+    },
+
+    // Cadastra um funcionário. Se já existir (mesmo nome+setor), devolve o existente.
+    async addFuncionario(nome, setor) {
+      nome = (nome || "").trim();
+      setor = (setor || "").trim();
+      if (online) {
+        const busca = await sb
+          .from("funcionarios")
+          .select("*")
+          .eq("setor", setor)
+          .ilike("nome", nome)
+          .limit(1);
+        if (!busca.error && busca.data && busca.data.length) return busca.data[0];
+        const ins = await sb.from("funcionarios").insert({ nome: nome, setor: setor }).select("*").limit(1);
+        if (ins.error) throw ins.error;
+        return ins.data && ins.data[0] ? ins.data[0] : { nome: nome, setor: setor };
+      }
+      const arr = lsGet(LS_FUNC);
+      const i = arr.findIndex(function (f) {
+        return f.setor === setor && String(f.nome).toLowerCase() === nome.toLowerCase();
+      });
+      if (i >= 0) return arr[i];
+      const rec = { id: novoId(), nome: nome, setor: setor, created_at: new Date().toISOString() };
+      arr.push(rec);
+      lsSet(LS_FUNC, arr);
+      avisarLocal();
+      return rec;
     },
 
     /* ---------- PEDIDOS dos funcionários ---------- */
@@ -167,6 +211,7 @@
   if (online) {
     sb.channel("realtime-almoco")
       .on("postgres_changes", { event: "*", schema: "public", table: "cardapio" }, emit)
+      .on("postgres_changes", { event: "*", schema: "public", table: "funcionarios" }, emit)
       .on("postgres_changes", { event: "*", schema: "public", table: "pedidos" }, emit)
       .subscribe();
   }
