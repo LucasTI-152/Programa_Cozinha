@@ -10,13 +10,12 @@
 <body>
   <header class="topo">
     <div class="topo-inner">
-      <a class="voltar" href="index.html">&larr; Início</a>
       <div class="logo">👩‍🍳</div>
       <div>
         <h1>Tela da Cozinha</h1>
         <div class="sub">Cadastre as misturas e acompanhe os pedidos</div>
       </div>
-      <div class="empresa" id="empresa">🚚 Bora Transportes</div>
+      <img class="logo-bora" src="logo-bora.png" alt="Bora Transportes" />
     </div>
   </header>
 
@@ -75,7 +74,6 @@
     var NOMES_DIA = ["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
     var MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 
-    document.getElementById("empresa").textContent = "🚚 " + (cfg.EMPRESA || "");
     document.getElementById("empresaRod").textContent = cfg.EMPRESA || "";
 
     var m = document.getElementById("modo");
@@ -186,8 +184,7 @@
         li.innerHTML =
           '<span class="tag">' + (ehOvo ? "🍳" : "🍛") + '</span>' +
           '<div class="quem"><b>' + escapar(p.nome) + '</b><span>' + escapar(p.setor || "—") + '</span></div>' +
-          '<span class="opt ' + (ehOvo ? "opt-ovo" : "opt-mistura") + '">' + (ehOvo ? "Ovo frito" : "Mistura") + '</span>' +
-          '<button class="del" title="Remover" data-id="' + p.id + '">✕</button>';
+          '<span class="opt ' + (ehOvo ? "opt-ovo" : "opt-mistura") + '">' + (ehOvo ? "Ovo frito" : "Mistura") + '</span>';
         ul.appendChild(li);
       });
 
@@ -206,15 +203,6 @@
         chip.className = "setor-chip";
         chip.innerHTML = escapar(s) + " <b>" + setores[s] + "</b>";
         tags.appendChild(chip);
-      });
-
-      ul.querySelectorAll(".del").forEach(function (b) {
-        b.addEventListener("click", async function () {
-          if (confirm("Remover este pedido?")) {
-            try { await DB.removePedido(b.getAttribute("data-id")); toast("Pedido removido.", "ok"); renderPedidos(); }
-            catch (e) { toast("Erro ao remover.", "erro"); }
-          }
-        });
       });
     }
 

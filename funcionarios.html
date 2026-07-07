@@ -10,13 +10,12 @@
 <body>
   <header class="topo">
     <div class="topo-inner">
-      <a class="voltar" href="index.html">&larr; Início</a>
       <div class="logo">🧑‍💼</div>
       <div>
         <h1>Meu Almoço</h1>
         <div class="sub">Registre seu pedido do dia</div>
       </div>
-      <div class="empresa" id="empresa">🚚 Bora Transportes</div>
+      <img class="logo-bora" src="logo-bora.png" alt="Bora Transportes" />
     </div>
   </header>
 
@@ -85,7 +84,6 @@
     var MES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
     var HOJE = DB.toISO(new Date());
 
-    document.getElementById("empresa").textContent = "🚚 " + (cfg.EMPRESA || "");
     document.getElementById("empresaRod").textContent = cfg.EMPRESA || "";
 
     var m = document.getElementById("modo");

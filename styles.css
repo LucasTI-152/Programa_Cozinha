@@ -47,6 +47,8 @@ body{
 .topo h1{font-size:20px;font-weight:800;letter-spacing:.2px}
 .topo .sub{font-size:13px;opacity:.85;font-weight:500}
 .topo .empresa{margin-left:auto;font-weight:700;font-size:14px;opacity:.9;display:flex;align-items:center;gap:6px}
+.logo-bora{height:44px;width:auto;margin-left:auto;display:block;max-width:48%;object-fit:contain}
+@media(max-width:560px){.logo-bora{height:34px;max-width:100%;margin:6px auto 0}}
 
 .voltar{
   display:inline-flex;align-items:center;gap:6px;

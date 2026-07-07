@@ -15,7 +15,7 @@
         <h1>Sistema de Almoço</h1>
         <div class="sub">Escolha por onde deseja entrar</div>
       </div>
-      <div class="empresa" id="empresa">🚚 Bora Transportes</div>
+      <img class="logo-bora" src="logo-bora.png" alt="Bora Transportes" />
     </div>
   </header>
 
@@ -53,7 +53,6 @@
   <script src="config.js"></script>
   <script src="db.js"></script>
   <script>
-    document.getElementById("empresa").textContent = "🚚 " + (window.APP_CONFIG.EMPRESA || "");
     var m = document.getElementById("modo");
     if (window.DB.mode === "online") {
       m.className = "modo-badge modo-online";
