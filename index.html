@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Almoço — Bora Transportes</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>" />
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-inner">
+      <div class="logo">🍽️</div>
+      <div>
+        <h1>Sistema de Almoço</h1>
+        <div class="sub">Escolha por onde deseja entrar</div>
+      </div>
+      <div class="empresa" id="empresa">🚚 Bora Transportes</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="home-hero">
+      <span class="emoji">🍛</span>
+      <h2>Almoço dos Funcionários</h2>
+      <p>Cadastre as misturas da semana e registre os pedidos do dia — tudo sincronizado em tempo real.</p>
+    </div>
+
+    <div class="home-cards">
+      <a class="home-card cozinha" href="cozinha.html">
+        <div class="ic">👩‍🍳</div>
+        <h3>Cozinha</h3>
+        <p>Cadastrar as misturas da semana e acompanhar os pedidos dos funcionários ao vivo.</p>
+        <span class="seta">Entrar &rarr;</span>
+      </a>
+
+      <a class="home-card func" href="funcionarios.html">
+        <div class="ic">🧑‍💼</div>
+        <h3>Funcionários</h3>
+        <p>Informar nome, setor e escolher entre a mistura do dia ou ovo frito.</p>
+        <span class="seta">Entrar &rarr;</span>
+      </a>
+    </div>
+
+    <div style="text-align:center;margin-top:26px">
+      <span id="modo" class="modo-badge modo-local"><span class="dot"></span>Modo local</span>
+    </div>
+  </main>
+
+  <div class="rodape">Sistema de Almoço · Bora Transportes</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="db.js"></script>
+  <script>
+    document.getElementById("empresa").textContent = "🚚 " + (window.APP_CONFIG.EMPRESA || "");
+    var m = document.getElementById("modo");
+    if (window.DB.mode === "online") {
+      m.className = "modo-badge modo-online";
+      m.innerHTML = '<span class="dot"></span>Online · sincronizado';
+    } else {
+      m.className = "modo-badge modo-local";
+      m.innerHTML = '<span class="dot"></span>Modo local (configure o Supabase para sincronizar)';
+    }
+  </script>
+</body>
+</html>

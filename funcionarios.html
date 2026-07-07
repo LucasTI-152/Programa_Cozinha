@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Funcionários — Sistema de Almoço</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧑‍💼</text></svg>" />
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-inner">
+      <a class="voltar" href="index.html">&larr; Início</a>
+      <div class="logo">🧑‍💼</div>
+      <div>
+        <h1>Meu Almoço</h1>
+        <div class="sub">Registre seu pedido do dia</div>
+      </div>
+      <div class="empresa" id="empresa">🚚 Bora Transportes</div>
+    </div>
+  </header>
+
+  <div style="max-width:1000px;margin:16px auto 0;padding:0 20px;text-align:right">
+    <span id="modo" class="modo-badge modo-local"><span class="dot"></span>Modo local</span>
+  </div>
+
+  <main class="container">
+    <div class="card" style="max-width:560px;margin:0 auto">
+      <div style="text-align:center;margin-bottom:6px">
+        <span class="data-hoje" id="dataHoje"></span>
+      </div>
+
+      <div class="mistura-hoje">
+        <div class="rot">🍛 Mistura de hoje</div>
+        <div class="nome vazia" id="misturaHoje">Ainda não cadastrada pela cozinha</div>
+      </div>
+
+      <div class="campo">
+        <label for="nome">Seu nome</label>
+        <input type="text" id="nome" placeholder="Digite seu nome completo" autocomplete="name" />
+      </div>
+
+      <div class="campo">
+        <label for="setor">Seu setor</label>
+        <select id="setor"></select>
+      </div>
+
+      <div class="campo">
+        <label>O que você vai querer hoje?</label>
+        <div class="opcoes">
+          <div class="opcao" id="opMistura" data-op="mistura">
+            <span class="check">✔️</span>
+            <span class="emoji">🍛</span>
+            <span class="nome">Mistura do dia</span>
+            <span class="info" id="infoMistura"></span>
+          </div>
+          <div class="opcao" id="opOvo" data-op="ovo">
+            <span class="check">✔️</span>
+            <span class="emoji">🍳</span>
+            <span class="nome">Ovo frito</span>
+            <span class="info">Opção alternativa</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-azul" id="enviar">✅ Confirmar meu pedido</button>
+
+      <div id="jaPediu" style="display:none;margin-top:16px;text-align:center;background:var(--verde-claro);border:1.5px solid #bbf7d0;border-radius:14px;padding:16px">
+        <div style="font-size:15px;font-weight:800;color:#166534" id="jaPediuTxt"></div>
+        <button class="btn-ghost btn" style="width:auto;margin-top:12px" id="cancelar">Cancelar meu pedido</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="rodape">Sistema de Almoço · <span id="empresaRod">Bora Transportes</span></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="db.js"></script>
+  <script>
+  (function () {
+    var cfg = window.APP_CONFIG;
+    var NOMES_DIA = ["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
+    var MES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+    var HOJE = DB.toISO(new Date());
+
+    document.getElementById("empresa").textContent = "🚚 " + (cfg.EMPRESA || "");
+    document.getElementById("empresaRod").textContent = cfg.EMPRESA || "";
+
+    var m = document.getElementById("modo");
+    if (DB.mode === "online") { m.className = "modo-badge modo-online"; m.innerHTML = '<span class="dot"></span>Online · sincronizado'; }
+    else { m.className = "modo-badge modo-local"; m.innerHTML = '<span class="dot"></span>Modo local'; }
+
+    var hoje = new Date();
+    document.getElementById("dataHoje").textContent =
+      NOMES_DIA[hoje.getDay()] + ", " + hoje.getDate() + " de " + MES[hoje.getMonth()];
+
+    // setores
+    var sel = document.getElementById("setor");
+    (cfg.SETORES || []).forEach(function (s) {
+      var o = document.createElement("option"); o.value = s; o.textContent = s; sel.appendChild(o);
+    });
+    var oOutro = document.createElement("option"); oOutro.value = "Outro"; oOutro.textContent = "Outro..."; sel.appendChild(oOutro);
+
+    function toast(msg, tipo) {
+      var t = document.getElementById("toast");
+      t.textContent = msg; t.className = "toast show " + (tipo || "");
+      setTimeout(function () { t.className = "toast"; }, 2600);
+    }
+
+    // escolha da opção
+    var opcaoSel = null;
+    var opMist = document.getElementById("opMistura");
+    var opOvo = document.getElementById("opOvo");
+    function marcar(op) {
+      opcaoSel = op;
+      opMist.className = "opcao" + (op === "mistura" ? " sel-mistura" : "");
+      opOvo.className = "opcao" + (op === "ovo" ? " sel-ovo" : "");
+    }
+    opMist.addEventListener("click", function () { marcar("mistura"); });
+    opOvo.addEventListener("click", function () { marcar("ovo"); });
+
+    // mistura de hoje
+    async function carregarMistura() {
+      var lista = await DB.getCardapio();
+      var hojeCard = lista.filter(function (c) { return c.data === HOJE; })[0];
+      var el = document.getElementById("misturaHoje");
+      var info = document.getElementById("infoMistura");
+      if (hojeCard && hojeCard.mistura) {
+        el.textContent = hojeCard.mistura; el.className = "nome";
+        info.textContent = hojeCard.mistura;
+      } else {
+        el.textContent = "Ainda não cadastrada pela cozinha"; el.className = "nome vazia";
+        info.textContent = "Prato principal do dia";
+      }
+    }
+
+    // pedido já feito (guardado localmente para permitir editar/cancelar)
+    var CHAVE_MEU = "meu_pedido_" + HOJE;
+    function meuPedidoId() { return localStorage.getItem(CHAVE_MEU); }
+
+    async function verificarMeuPedido() {
+      var id = meuPedidoId();
+      if (!id) { document.getElementById("jaPediu").style.display = "none"; return; }
+      var pedidos = await DB.getPedidos(HOJE);
+      var meu = pedidos.filter(function (p) { return String(p.id) === String(id); })[0];
+      if (!meu) { localStorage.removeItem(CHAVE_MEU); document.getElementById("jaPediu").style.display = "none"; return; }
+      document.getElementById("nome").value = meu.nome;
+      sel.value = meu.setor || (cfg.SETORES || [])[0] || "Outro";
+      marcar(meu.opcao);
+      document.getElementById("jaPediuTxt").innerHTML =
+        "✅ Pedido registrado: <b>" + (meu.opcao === "ovo" ? "Ovo frito" : "Mistura") + "</b>";
+      document.getElementById("jaPediu").style.display = "block";
+    }
+
+    document.getElementById("enviar").addEventListener("click", async function () {
+      var nome = document.getElementById("nome").value.trim();
+      var setor = sel.value;
+      if (!nome) { toast("Digite seu nome.", "erro"); return; }
+      if (!opcaoSel) { toast("Escolha mistura ou ovo frito.", "erro"); return; }
+      try {
+        var id = await DB.savePedido({ nome: nome, setor: setor, opcao: opcaoSel, data: HOJE });
+        if (id) localStorage.setItem(CHAVE_MEU, id);
+        toast("Pedido confirmado! Bom almoço 😋", "ok");
+        verificarMeuPedido();
+      } catch (e) { toast("Erro ao enviar. Tente de novo.", "erro"); }
+    });
+
+    document.getElementById("cancelar").addEventListener("click", async function () {
+      var id = meuPedidoId();
+      if (!id) return;
+      if (!confirm("Deseja cancelar seu pedido de hoje?")) return;
+      try {
+        await DB.removePedido(id);
+        localStorage.removeItem(CHAVE_MEU);
+        marcar(null); opMist.className = "opcao"; opOvo.className = "opcao";
+        toast("Pedido cancelado.", "ok");
+        verificarMeuPedido();
+      } catch (e) { toast("Erro ao cancelar.", "erro"); }
+    });
+
+    DB.onChange(function () { carregarMistura(); verificarMeuPedido(); });
+
+    carregarMistura();
+    verificarMeuPedido();
+  })();
+  </script>
+</body>
+</html>

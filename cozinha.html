@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cozinha — Sistema de Almoço</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👩‍🍳</text></svg>" />
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-inner">
+      <a class="voltar" href="index.html">&larr; Início</a>
+      <div class="logo">👩‍🍳</div>
+      <div>
+        <h1>Tela da Cozinha</h1>
+        <div class="sub">Cadastre as misturas e acompanhe os pedidos</div>
+      </div>
+      <div class="empresa" id="empresa">🚚 Bora Transportes</div>
+    </div>
+  </header>
+
+  <div style="max-width:1000px;margin:16px auto 0;padding:0 20px;text-align:right">
+    <span id="modo" class="modo-badge modo-local"><span class="dot"></span>Modo local</span>
+  </div>
+
+  <main class="container grid duas">
+
+    <!-- ===== CADASTRO DAS MISTURAS DA SEMANA ===== -->
+    <section class="card">
+      <h2><span class="ico">📅</span> Misturas da semana</h2>
+      <p class="desc">Escreva a mistura (prato principal) de cada dia. Os funcionários verão automaticamente.</p>
+
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
+        <button class="btn-ghost btn" style="width:auto" id="semAnt">&larr; Semana anterior</button>
+        <span id="labelSemana" style="font-weight:800;font-size:13.5px;color:#334155;flex:1;text-align:center;min-width:140px"></span>
+        <button class="btn-ghost btn" style="width:auto" id="semProx">Próxima &rarr;</button>
+      </div>
+
+      <div id="diasSemana"></div>
+
+      <button class="btn btn-verde" id="salvarCardapio" style="margin-top:8px">💾 Salvar misturas</button>
+    </section>
+
+    <!-- ===== PEDIDOS DO DIA ===== -->
+    <section class="card">
+      <h2><span class="ico">📋</span> Pedidos</h2>
+      <p class="desc">Veja em tempo real quem vai almoçar e o que cada um escolheu.</p>
+
+      <div class="campo">
+        <label for="dataPedidos">Dia</label>
+        <input type="date" id="dataPedidos" />
+      </div>
+
+      <div class="resumo">
+        <div class="stat mistura"><div class="num" id="cMistura">0</div><div class="rot">🍛 Mistura</div></div>
+        <div class="stat ovo"><div class="num" id="cOvo">0</div><div class="rot">🍳 Ovo frito</div></div>
+        <div class="stat total"><div class="num" id="cTotal">0</div><div class="rot">👥 Total</div></div>
+      </div>
+
+      <ul class="lista" id="listaPedidos"></ul>
+      <div class="setores-tags" id="setoresTags"></div>
+    </section>
+  </main>
+
+  <div class="rodape">Tela da Cozinha · <span id="empresaRod">Bora Transportes</span></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="db.js"></script>
+  <script>
+  (function () {
+    var cfg = window.APP_CONFIG;
+    var NOMES_DIA = ["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
+    var MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+
+    document.getElementById("empresa").textContent = "🚚 " + (cfg.EMPRESA || "");
+    document.getElementById("empresaRod").textContent = cfg.EMPRESA || "";
+
+    var m = document.getElementById("modo");
+    if (DB.mode === "online") { m.className = "modo-badge modo-online"; m.innerHTML = '<span class="dot"></span>Online · sincronizado'; }
+    else { m.className = "modo-badge modo-local"; m.innerHTML = '<span class="dot"></span>Modo local'; }
+
+    function toast(msg, tipo) {
+      var t = document.getElementById("toast");
+      t.textContent = msg; t.className = "toast show " + (tipo || "");
+      setTimeout(function () { t.className = "toast"; }, 2600);
+    }
+
+    /* ------- semana atual (segunda como base) ------- */
+    function segundaDaSemana(base) {
+      var d = new Date(base);
+      var dia = d.getDay(); // 0 dom
+      var diff = (dia === 0 ? -6 : 1 - dia);
+      d.setDate(d.getDate() + diff);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+    var refSemana = segundaDaSemana(new Date());
+
+    function fmtCurto(d) { return d.getDate() + "/" + (d.getMonth() + 1); }
+
+    function renderDiasSemana() {
+      var cont = document.getElementById("diasSemana");
+      cont.innerHTML = "";
+      var dias = (cfg.DIAS_SEMANA && cfg.DIAS_SEMANA.length) ? cfg.DIAS_SEMANA : [1,2,3,4,5,6];
+      var primeira, ultima;
+      window._cacheDatas = [];
+      dias.forEach(function (dw) {
+        var d = new Date(refSemana);
+        var offset = (dw === 0 ? 6 : dw - 1); // segunda=1 -> offset 0
+        d.setDate(refSemana.getDate() + offset);
+        var iso = DB.toISO(d);
+        window._cacheDatas.push(iso);
+        if (!primeira) primeira = d;
+        ultima = d;
+
+        var row = document.createElement("div");
+        row.className = "dia-row";
+        row.innerHTML =
+          '<div class="dia-nome">' + NOMES_DIA[dw] + '<small>' + fmtCurto(d) + '</small></div>' +
+          '<input type="text" placeholder="Ex: Frango grelhado, Carne de panela..." data-data="' + iso + '" />';
+        cont.appendChild(row);
+      });
+      document.getElementById("labelSemana").textContent =
+        "Semana de " + primeira.getDate() + " a " + ultima.getDate() + " de " + MES[ultima.getMonth()];
+      preencherCardapio();
+    }
+
+    async function preencherCardapio() {
+      var lista = await DB.getCardapio();
+      var mapa = {};
+      lista.forEach(function (c) { mapa[c.data] = c.mistura; });
+      document.querySelectorAll('#diasSemana input[data-data]').forEach(function (inp) {
+        // não sobrescreve se o usuário estiver digitando
+        if (document.activeElement !== inp) inp.value = mapa[inp.getAttribute("data-data")] || "";
+      });
+    }
+
+    document.getElementById("salvarCardapio").addEventListener("click", async function () {
+      // Lê TODOS os valores antes de salvar (evita que a atualização em
+      // tempo real limpe um campo enquanto o loop ainda está rodando).
+      var dados = [];
+      document.querySelectorAll('#diasSemana input[data-data]').forEach(function (inp) {
+        dados.push({ data: inp.getAttribute("data-data"), val: inp.value.trim() });
+      });
+      var btn = document.getElementById("salvarCardapio");
+      btn.disabled = true;
+      try {
+        for (var i = 0; i < dados.length; i++) {
+          await DB.setCardapio(dados[i].data, dados[i].val, "");
+        }
+        toast("Misturas salvas! ✅", "ok");
+      } catch (e) { toast("Erro ao salvar. Veja a conexão.", "erro"); }
+      btn.disabled = false;
+    });
+
+    document.getElementById("semAnt").addEventListener("click", function () {
+      refSemana.setDate(refSemana.getDate() - 7); renderDiasSemana();
+    });
+    document.getElementById("semProx").addEventListener("click", function () {
+      refSemana.setDate(refSemana.getDate() + 7); renderDiasSemana();
+    });
+
+    /* ------- pedidos ------- */
+    var inputData = document.getElementById("dataPedidos");
+    inputData.value = DB.toISO(new Date());
+    inputData.addEventListener("change", renderPedidos);
+
+    async function renderPedidos() {
+      var dia = inputData.value;
+      var pedidos = await DB.getPedidos(dia);
+      var nMist = 0, nOvo = 0, setores = {};
+      var ul = document.getElementById("listaPedidos");
+      ul.innerHTML = "";
+
+      pedidos.forEach(function (p) {
+        if (p.opcao === "ovo") nOvo++; else nMist++;
+        var s = p.setor || "Sem setor";
+        setores[s] = (setores[s] || 0) + 1;
+
+        var li = document.createElement("li");
+        li.className = "pedido";
+        var ehOvo = p.opcao === "ovo";
+        li.innerHTML =
+          '<span class="tag">' + (ehOvo ? "🍳" : "🍛") + '</span>' +
+          '<div class="quem"><b>' + escapar(p.nome) + '</b><span>' + escapar(p.setor || "—") + '</span></div>' +
+          '<span class="opt ' + (ehOvo ? "opt-ovo" : "opt-mistura") + '">' + (ehOvo ? "Ovo frito" : "Mistura") + '</span>' +
+          '<button class="del" title="Remover" data-id="' + p.id + '">✕</button>';
+        ul.appendChild(li);
+      });
+
+      if (!pedidos.length) {
+        ul.innerHTML = '<div class="vazio"><span class="big">🍽️</span>Nenhum pedido para este dia ainda.</div>';
+      }
+
+      document.getElementById("cMistura").textContent = nMist;
+      document.getElementById("cOvo").textContent = nOvo;
+      document.getElementById("cTotal").textContent = pedidos.length;
+
+      var tags = document.getElementById("setoresTags");
+      tags.innerHTML = "";
+      Object.keys(setores).sort().forEach(function (s) {
+        var chip = document.createElement("span");
+        chip.className = "setor-chip";
+        chip.innerHTML = escapar(s) + " <b>" + setores[s] + "</b>";
+        tags.appendChild(chip);
+      });
+
+      ul.querySelectorAll(".del").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          if (confirm("Remover este pedido?")) {
+            try { await DB.removePedido(b.getAttribute("data-id")); toast("Pedido removido.", "ok"); renderPedidos(); }
+            catch (e) { toast("Erro ao remover.", "erro"); }
+          }
+        });
+      });
+    }
+
+    function escapar(s) {
+      return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+      });
+    }
+
+    /* ------- tempo real ------- */
+    // Em tempo real atualizamos só a lista de pedidos. Os campos de mistura
+    // NÃO são sobrescritos aqui para não apagar o que a cozinha está digitando.
+    DB.onChange(function () { renderPedidos(); });
+
+    renderDiasSemana();
+    renderPedidos();
+  })();
+  </script>
+</body>
+</html>
