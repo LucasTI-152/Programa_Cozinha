@@ -206,7 +206,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--azul);ba
 .toast.ok{background:#15803d}
 .toast.erro{background:#dc2626}
 
-.rodape{text-align:center;color:var(--texto-suave);font-size:12.5px;padding:24px}
+.rodape{text-align:center;color:var(--texto-suave);font-size:12.5px;padding:24px 24px 6px}
+.copyright{
+  text-align:center;font-size:11px;color:#aab4c2;letter-spacing:.3px;
+  padding:0 16px 26px;opacity:.9;
+}
+.copyright .sep{opacity:.6;margin:0 5px}
 .data-hoje{font-weight:800;color:var(--azul);text-transform:capitalize}
 .mistura-hoje{
   background:linear-gradient(120deg,var(--verde-claro),#f0fdf4);border:1.5px solid #bbf7d0;
