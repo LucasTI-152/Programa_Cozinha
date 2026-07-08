@@ -30,7 +30,7 @@
       </div>
 
       <div class="mistura-hoje">
-        <div class="rot">🍛 Mistura de hoje</div>
+        <div class="rot" id="misturaRot">🍛 Mistura do dia</div>
         <div class="nome vazia" id="misturaHoje">Ainda não cadastrada pela cozinha</div>
       </div>
 
@@ -124,7 +124,15 @@
     var cfg = window.APP_CONFIG;
     var NOMES_DIA = ["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
     var MES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
-    var HOJE = DB.toISO(new Date());
+    // O funcionário pede sempre para o PRÓXIMO dia útil:
+    // seg→ter, ter→qua, qua→qui, qui→sex, sex→seg (pula o fim de semana).
+    function proximoDiaUtil(base) {
+      var d = new Date(base);
+      do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6);
+      return d;
+    }
+    var alvoDate = proximoDiaUtil(new Date());
+    var ALVO = DB.toISO(alvoDate);
     var funcSel = null; // { nome, setor }
 
     document.getElementById("empresaRod").textContent = cfg.EMPRESA || "";
@@ -133,9 +141,9 @@
     if (DB.mode === "online") { m.className = "modo-badge modo-online"; m.innerHTML = '<span class="dot"></span>Online · sincronizado'; }
     else { m.className = "modo-badge modo-local"; m.innerHTML = '<span class="dot"></span>Modo local'; }
 
-    var hoje = new Date();
     document.getElementById("dataHoje").textContent =
-      NOMES_DIA[hoje.getDay()] + ", " + hoje.getDate() + " de " + MES[hoje.getMonth()];
+      "📅 Pedido para " + NOMES_DIA[alvoDate.getDay()] + ", " + alvoDate.getDate() + " de " + MES[alvoDate.getMonth()];
+    document.getElementById("misturaRot").textContent = "🍛 Mistura de " + NOMES_DIA[alvoDate.getDay()];
 
     // preenche os selects de setor
     function preencherSetores(sel) {
@@ -186,12 +194,12 @@
     /* ---------- mistura de hoje ---------- */
     async function carregarMistura() {
       var lista = await DB.getCardapio();
-      var hojeCard = lista.filter(function (c) { return c.data === HOJE; })[0];
+      var alvoCard = lista.filter(function (c) { return c.data === ALVO; })[0];
       var el = document.getElementById("misturaHoje");
       var info = document.getElementById("infoMistura");
-      if (hojeCard && hojeCard.mistura) {
-        el.textContent = hojeCard.mistura; el.className = "nome";
-        if (info) info.textContent = hojeCard.mistura;
+      if (alvoCard && alvoCard.mistura) {
+        el.textContent = alvoCard.mistura; el.className = "nome";
+        if (info) info.textContent = alvoCard.mistura;
       } else {
         el.textContent = "Ainda não cadastrada pela cozinha"; el.className = "nome vazia";
         if (info) info.textContent = "Prato principal do dia";
@@ -261,7 +269,7 @@
       marcar(null);
 
       // se já pediu hoje, pré-seleciona e avisa
-      var pedidos = await DB.getPedidos(HOJE);
+      var pedidos = await DB.getPedidos(ALVO);
       var meu = pedidos.filter(function (p) {
         return String(p.nome).toLowerCase() === funcSel.nome.toLowerCase() && p.setor === funcSel.setor;
       })[0];
@@ -269,7 +277,7 @@
       if (meu) {
         marcar(meu.opcao);
         nota.style.display = "block";
-        nota.innerHTML = "Você já escolheu <b>" + (meu.opcao === "ovo" ? "Ovo frito" : "Mistura") + "</b> hoje. Pode alterar abaixo se quiser.";
+        nota.innerHTML = "Você já escolheu <b>" + (meu.opcao === "ovo" ? "Ovo frito" : "Mistura") + "</b> para " + NOMES_DIA[alvoDate.getDay()].toLowerCase() + ". Pode alterar abaixo se quiser.";
       } else {
         nota.style.display = "none";
       }
@@ -281,7 +289,7 @@
       if (!opcaoSel) { toast("Escolha mistura ou ovo frito.", "erro"); return; }
       var btn = this; btn.disabled = true;
       try {
-        await DB.savePedido({ nome: funcSel.nome, setor: funcSel.setor, opcao: opcaoSel, data: HOJE });
+        await DB.savePedido({ nome: funcSel.nome, setor: funcSel.setor, opcao: opcaoSel, data: ALVO });
         document.getElementById("sucessoTxt").innerHTML =
           escapar(funcSel.nome) + ", pedido confirmado!" +
           "<small>" + (opcaoSel === "ovo" ? "🍳 Ovo frito" : "🍛 Mistura do dia") + " · Bom almoço 😋</small>";

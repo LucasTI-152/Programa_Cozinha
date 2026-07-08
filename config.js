@@ -40,5 +40,6 @@ window.APP_CONFIG = {
   ],
 
   // Dias da semana em que há almoço (0=Dom, 1=Seg ... 6=Sáb)
-  DIAS_SEMANA: [1, 2, 3, 4, 5, 6]
+  // Só temos almoço de segunda a sexta.
+  DIAS_SEMANA: [1, 2, 3, 4, 5]
 };
