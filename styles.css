@@ -247,6 +247,24 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--azul);ba
 .mistura-hoje .nome{font-size:20px;font-weight:900;margin-top:4px;color:#14532d}
 .mistura-hoje .nome.vazia{font-size:15px;font-weight:600;color:var(--texto-suave)}
 
+/* ===== Botão "esqueci de pedir" (dia anterior) ===== */
+.btn-troca-dia{
+  display:block;width:100%;margin:-10px 0 20px;
+  background:#f8fafc;border:1.5px dashed var(--borda);border-radius:12px;
+  padding:11px 14px;font-size:13px;font-weight:700;color:#64748b;
+  cursor:pointer;font-family:inherit;transition:all .15s;
+}
+.btn-troca-dia:hover{border-color:var(--laranja);color:var(--laranja);background:#fff7ed}
+.btn-troca-dia.ativo{
+  background:var(--amarelo-claro);border:1.5px solid #fcd34d;color:#92400e;border-style:solid;
+}
+.btn-troca-dia.ativo:hover{background:#fde68a;color:#78350f}
+.mistura-hoje.atrasado{
+  background:linear-gradient(120deg,var(--amarelo-claro),#fffbeb);border-color:#fcd34d;
+}
+.mistura-hoje.atrasado .rot{color:#b45309}
+.mistura-hoje.atrasado .nome{color:#78350f}
+
 /* ===== Fluxo funcionários (novo / existente) ===== */
 .passo-titulo{font-weight:800;font-size:15.5px;margin-bottom:14px;text-align:center;color:#334155}
 .escolha-inicial{display:grid;gap:12px}

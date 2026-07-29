@@ -29,10 +29,12 @@
         <span class="data-hoje" id="dataHoje"></span>
       </div>
 
-      <div class="mistura-hoje">
+      <div class="mistura-hoje" id="boxMistura">
         <div class="rot" id="misturaRot">🍛 Mistura do dia</div>
         <div class="nome vazia" id="misturaHoje">Ainda não cadastrada pela cozinha</div>
       </div>
+
+      <button type="button" class="btn-troca-dia" id="btnTrocaDia" style="display:none"></button>
 
       <!-- ===== PASSO 1: escolher entrada ===== -->
       <div id="passoInicio">
@@ -132,8 +134,15 @@
       do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6);
       return d;
     }
-    var alvoDate = proximoDiaUtil(new Date());
-    var ALVO = DB.toISO(alvoDate);
+    var hojeDate = new Date();
+    var diaSemanaHoje = hojeDate.getDay();
+    var hojeEhDiaUtil = diaSemanaHoje >= 1 && diaSemanaHoje <= 5;
+    var dataNormal = proximoDiaUtil(hojeDate);
+
+    // "modo atraso": quem esqueceu de pedir ontem ainda consegue
+    // escolher o almoço de HOJE.
+    var modoAtraso = false;
+    var alvoDate, ALVO;
     var funcSel = null; // { nome, setor }
 
     document.getElementById("empresaRod").textContent = cfg.EMPRESA || "";
@@ -142,9 +151,39 @@
     if (DB.mode === "online") { m.className = "modo-badge modo-online"; m.innerHTML = '<span class="dot"></span>Online · sincronizado'; }
     else { m.className = "modo-badge modo-local"; m.innerHTML = '<span class="dot"></span>Modo local'; }
 
-    document.getElementById("dataHoje").textContent =
-      "📅 Pedido para " + NOMES_DIA[alvoDate.getDay()] + ", " + alvoDate.getDate() + " de " + MES[alvoDate.getMonth()];
-    document.getElementById("misturaRot").textContent = "🍛 Mistura de " + NOMES_DIA[alvoDate.getDay()];
+    /* ---------- dia do pedido (normal x atraso) ---------- */
+    function curto(d) { return d.getDate() + "/" + String(d.getMonth() + 1).padStart(2, "0"); }
+
+    function definirDia(atraso) {
+      modoAtraso = !!atraso;
+      alvoDate = new Date(modoAtraso ? hojeDate : dataNormal);
+      ALVO = DB.toISO(alvoDate);
+
+      document.getElementById("dataHoje").textContent =
+        "📅 Pedido para " + NOMES_DIA[alvoDate.getDay()] + ", " + alvoDate.getDate() +
+        " de " + MES[alvoDate.getMonth()] + (modoAtraso ? " (hoje)" : "");
+      document.getElementById("misturaRot").textContent = "🍛 Mistura de " + NOMES_DIA[alvoDate.getDay()];
+      document.getElementById("boxMistura").classList.toggle("atrasado", modoAtraso);
+
+      var btn = document.getElementById("btnTrocaDia");
+      if (!hojeEhDiaUtil) {
+        btn.style.display = "none"; // fim de semana: não há almoço hoje
+      } else {
+        btn.style.display = "";
+        btn.className = "btn-troca-dia" + (modoAtraso ? " ativo" : "");
+        btn.innerHTML = modoAtraso
+          ? "↩ Voltar para o pedido de " + NOMES_DIA[dataNormal.getDay()].toLowerCase() + " (" + curto(dataNormal) + ")"
+          : "⏰ Esqueci de pedir — quero o almoço de hoje (" + NOMES_DIA[hojeDate.getDay()].toLowerCase() + ", " + curto(hojeDate) + ")";
+      }
+
+      carregarMistura();
+      // se já estava escolhendo a refeição, recarrega para o novo dia
+      if (funcSel && document.getElementById("passoRefeicao").style.display !== "none") irParaRefeicao();
+    }
+
+    document.getElementById("btnTrocaDia").addEventListener("click", function () {
+      definirDia(!modoAtraso);
+    });
 
     // preenche os selects de setor
     function preencherSetores(sel) {
@@ -183,6 +222,7 @@
       novoSetor.value = ""; exSetor.value = "";
       document.getElementById("listaFuncWrap").style.display = "none";
       marcar(null);
+      definirDia(false); // volta sempre para o dia normal (aparelho compartilhado)
       mostrarPasso("passoInicio");
     }
     document.querySelectorAll("[data-voltar]").forEach(function (b) {
@@ -293,7 +333,9 @@
         await DB.savePedido({ nome: funcSel.nome, setor: funcSel.setor, opcao: opcaoSel, data: ALVO });
         document.getElementById("sucessoTxt").innerHTML =
           escapar(funcSel.nome) + ", pedido confirmado!" +
-          "<small>" + (opcaoSel === "ovo" ? "🍳 Ovo frito" : "🍛 Mistura do dia") + " · Bom almoço 😋</small>";
+          "<small>" + (opcaoSel === "ovo" ? "🍳 Ovo frito" : "🍛 Mistura") +
+          " · " + NOMES_DIA[alvoDate.getDay()] + " (" + curto(alvoDate) + ")" +
+          (modoAtraso ? " — hoje" : "") + " · Bom almoço 😋</small>";
         mostrarPasso("passoSucesso");
       } catch (e) { toast("Erro ao enviar. Tente de novo.", "erro"); }
       btn.disabled = false;
@@ -310,7 +352,7 @@
       }
     });
 
-    carregarMistura();
+    definirDia(false); // define o dia alvo, o texto do cabeçalho e carrega a mistura
     mostrarPasso("passoInicio");
   })();
   </script>
