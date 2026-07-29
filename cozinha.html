@@ -52,10 +52,18 @@
       </div>
 
       <div class="resumo">
-        <div class="stat mistura"><div class="num" id="cMistura">0</div><div class="rot">🍛 Mistura</div></div>
-        <div class="stat ovo"><div class="num" id="cOvo">0</div><div class="rot">🍳 Ovo frito</div></div>
-        <div class="stat total"><div class="num" id="cTotal">0</div><div class="rot">👥 Total</div></div>
+        <button type="button" class="stat mistura" data-filtro="mistura" title="Ver só quem quer mistura">
+          <div class="num" id="cMistura">0</div><div class="rot">🍛 Mistura</div>
+        </button>
+        <button type="button" class="stat ovo" data-filtro="ovo" title="Ver só quem quer ovo frito">
+          <div class="num" id="cOvo">0</div><div class="rot">🍳 Ovo frito</div>
+        </button>
+        <button type="button" class="stat total" data-filtro="todos" title="Ver todos">
+          <div class="num" id="cTotal">0</div><div class="rot">👥 Total</div>
+        </button>
       </div>
+
+      <div class="filtro-aviso" id="filtroAviso" style="display:none"></div>
 
       <ul class="lista" id="listaPedidos"></ul>
       <div class="setores-tags" id="setoresTags"></div>
@@ -167,15 +175,58 @@
     inputData.value = DB.toISO(new Date());
     inputData.addEventListener("change", renderPedidos);
 
+    /* ------- filtro (clique nos quadradinhos) ------- */
+    var filtro = "todos"; // "todos" | "mistura" | "ovo"
+
+    function aplicarFiltro(novo) {
+      // clicar de novo no mesmo filtro desativa e volta a mostrar todos
+      filtro = (novo === filtro || novo === "todos") ? "todos" : novo;
+
+      document.querySelectorAll(".stat[data-filtro]").forEach(function (b) {
+        b.classList.toggle("ativo", b.getAttribute("data-filtro") === filtro);
+      });
+
+      var aviso = document.getElementById("filtroAviso");
+      if (filtro === "todos") {
+        aviso.style.display = "none";
+      } else {
+        aviso.style.display = "";
+        aviso.innerHTML =
+          (filtro === "ovo" ? "🍳 Mostrando só <b>ovo frito</b>" : "🍛 Mostrando só <b>mistura</b>") +
+          '<button type="button" class="limpar-filtro">Ver todos ✕</button>';
+        aviso.querySelector(".limpar-filtro").addEventListener("click", function () {
+          aplicarFiltro("todos");
+        });
+      }
+      renderPedidos();
+    }
+
+    document.querySelectorAll(".stat[data-filtro]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        aplicarFiltro(b.getAttribute("data-filtro"));
+      });
+    });
+
     async function renderPedidos() {
       var dia = inputData.value;
-      var pedidos = await DB.getPedidos(dia);
+      var todos = await DB.getPedidos(dia);
       var nMist = 0, nOvo = 0, setores = {};
       var ul = document.getElementById("listaPedidos");
       ul.innerHTML = "";
 
-      pedidos.forEach(function (p) {
+      // os contadores mostram sempre o total do dia (não mudam com o filtro)
+      todos.forEach(function (p) {
         if (p.opcao === "ovo") nOvo++; else nMist++;
+      });
+
+      // a lista mostra só o que o filtro pede
+      var pedidos = todos.filter(function (p) {
+        if (filtro === "mistura") return p.opcao !== "ovo";
+        if (filtro === "ovo") return p.opcao === "ovo";
+        return true;
+      });
+
+      pedidos.forEach(function (p) {
         var s = p.setor || "Sem setor";
         setores[s] = (setores[s] || 0) + 1;
 
@@ -190,12 +241,15 @@
       });
 
       if (!pedidos.length) {
-        ul.innerHTML = '<div class="vazio"><span class="big">🍽️</span>Nenhum pedido para este dia ainda.</div>';
+        var msg = todos.length
+          ? (filtro === "ovo" ? "Ninguém pediu ovo frito neste dia." : "Ninguém pediu a mistura neste dia.")
+          : "Nenhum pedido para este dia ainda.";
+        ul.innerHTML = '<div class="vazio"><span class="big">🍽️</span>' + msg + '</div>';
       }
 
       document.getElementById("cMistura").textContent = nMist;
       document.getElementById("cOvo").textContent = nOvo;
-      document.getElementById("cTotal").textContent = pedidos.length;
+      document.getElementById("cTotal").textContent = todos.length;
 
       var tags = document.getElementById("setoresTags");
       tags.innerHTML = "";
@@ -219,7 +273,7 @@
     DB.onChange(function () { renderPedidos(); });
 
     renderDiasSemana();
-    renderPedidos();
+    aplicarFiltro("todos"); // já marca "Total" e desenha a lista completa
   })();
   </script>
 </body>
